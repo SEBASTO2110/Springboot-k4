@@ -16,7 +16,7 @@ public class OpenApiConfig {
     public OpenAPI customOpenApi(){
         return new OpenAPI()
                 .info(new Info()
-                        .title("Sistema de gestión campus k4")
+                        .title("Sistema de gestión campus K4")
                         .version("1.0")
                         .description("Esta ejemplo es para enseñar como se usa swagger!"))
                 .components(new Components()

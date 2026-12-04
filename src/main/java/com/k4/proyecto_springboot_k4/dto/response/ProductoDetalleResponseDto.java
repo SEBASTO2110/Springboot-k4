@@ -6,6 +6,6 @@ public record ProductoDetalleResponseDto(
         Long id,
         String nombre,
         String marca,
-        BigDecimal PrecioVenta
+        BigDecimal precioVenta
 ) {
 }

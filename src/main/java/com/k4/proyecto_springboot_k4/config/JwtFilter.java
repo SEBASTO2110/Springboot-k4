@@ -1,79 +1,61 @@
 package com.k4.proyecto_springboot_k4.config;
 
-import jakarta.servlet.*;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.Collections;
 
 @Component
 @RequiredArgsConstructor
-public class JwtFilter extends GenericFilter {
+public class JwtFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
 
     @Override
-    public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain) throws IOException, ServletException {
+    protected void doFilterInternal(HttpServletRequest http, HttpServletResponse response, FilterChain chain)
+            throws ServletException, IOException {
 
-        //haremos la conversión del request generico en un HttpServletRequest
-        HttpServletRequest http=(HttpServletRequest) request;
-
-        String header= http.getHeader("Authorization");
+        String header = http.getHeader("Authorization");
 
         /*
-        * Verificar q encabezado exista y que empiece por Bearer
-        * **/
-
-        if(header !=null && header.startsWith("Bearer ")){
-            //Quitamos el espacio de bearer
+         * Verificar que el encabezado exista y que empiece por Bearer
+         */
+        if (header != null && header.startsWith("Bearer ")) {
+            //Quitamos el prefijo "Bearer "
             String token = header.substring(7);
 
-            //Validamos que el token sea el correcto haciendo uso del servicio
-            String username=jwtService.validarToken(token);
+            //Validamos el token (firma y expiración). Si algo falla devuelve null.
+            String username = jwtService.validarToken(token);
 
-            /**
-             * Si en caso dado el username tiene datos o sea, no es nulo, solo puede significar lo sig:
-             * Que la firma es valida
-             * Que el token no esta vencido
-             *
-             */
-
-            if(username!=null){
-                /**
-                 * Creamos un objeto para autenticacion
-                 * Luego decimos lo sig:
-                 * "El usuario ... ya se encuentra autenticado"
-                 *
-                 * NO es necesario pasar la contraseña ni nada de eso pq en el JWT ya figura
-                 * toda la informacion de login.
-                 * (Tampoco pasaremos roles, pasaremos una simple lista vacia)
+            if (username != null) {
+                /*
+                 * Creamos el objeto de autenticación y lo registramos en el contexto de seguridad:
+                 * "El usuario ... ya se encuentra autenticado".
+                 * No lleva contraseña ni roles (lista vacía).
                  */
-                UsernamePasswordAuthenticationToken auth=
+                UsernamePasswordAuthenticationToken auth =
                         new UsernamePasswordAuthenticationToken(
                                 username,
                                 null,
-                                Collections.emptyList() //No lleva roles
+                                Collections.emptyList()
                         );
-                // CORRECCIÓN 1: le decimos a Spring Security que este usuario ya está autenticado.
-                // Sin esta línea el token se valida pero Spring nunca se entera, y responde 403.
                 SecurityContextHolder.getContext().setAuthentication(auth);
             }
         }
 
-        /**
+        /*
          * NOTA:
-         * Siempre se debe continuar la cadena de filtros.
-         * Si NO hacen LLAMADO a chain.doFilter, la petición se bloquea.
-         *
-         * CORRECCIÓN 2: el chain.doFilter estaba DENTRO del if, entonces las peticiones
-         * sin token (incluido /auth/login) quedaban bloqueadas y respondían vacías.
-         * Debe ir AFUERA para que TODAS las peticiones continúen; Spring Security decide
-         * después si las deja pasar (login libre) o las rechaza (sin token -> 403).
+         * Siempre se debe continuar la cadena de filtros (con o sin token).
+         * Si NO se llama a chain.doFilter, la petición se bloquea (por ejemplo /auth/login).
+         * Spring Security decide luego si la ruta exige autenticación.
          */
-        chain.doFilter(request, response);
+        chain.doFilter(http, response);
     }
 }

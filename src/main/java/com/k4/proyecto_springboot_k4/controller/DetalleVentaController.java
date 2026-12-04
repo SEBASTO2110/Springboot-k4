@@ -6,11 +6,13 @@ import com.k4.proyecto_springboot_k4.service.DetalleVentaService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@Tag(name = "Detalles de venta")
 @RestController //permite gestionar las solicitudes http.
 //http://localhost:8080/api/detalle
 @RequestMapping("/api/detalle")//url o el path que redirigirá a nuestra API.

@@ -7,7 +7,7 @@ public record ProductoResponseDto(
         String nombre,
         String marca,
         BigDecimal precioCompra,
-        BigDecimal PrecioVenta,
+        BigDecimal precioVenta,
         Integer stock
 ) {
 }
